@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Houda Mohamad — Identity Card</title>
+
+  <style>
+    /* ================================================================
+       DESIGN TOKENS — edit these variables to restyle the whole card
+       ================================================================ */
+    :root {
+      /* Colours */
+      --colour-page-top: #eef2f7;
+      --colour-page-bottom: #dbe3ee;
+      --colour-card: #071a35;
+      --colour-card-deep: #041126;
+      --colour-card-mid: #0b2a52;
+      --colour-gold: #d7b15a;
+      --colour-gold-soft: #f2d68a;
+      --colour-gold-muted: #ae8a3d;
+      --colour-white: #ffffff;
+      --colour-text-soft: #d9e3ef;
+      --colour-label: #9fb0c6;
+      --colour-disabled: #748196;
+      --colour-focus: #ffe39a;
+      --colour-button-text: #071a35;
+      --colour-shadow: rgba(3, 16, 36, 0.28);
+      --colour-card-shadow: rgba(0, 9, 24, 0.42);
+      --colour-edge: rgba(255, 255, 255, 0.28);
+      --colour-sheen: rgba(255, 255, 255, 0.11);
+      --colour-line: rgba(215, 177, 90, 0.34);
+      --colour-disabled-bg: rgba(255, 255, 255, 0.055);
+      --colour-link-hover: rgba(255, 255, 255, 0.08);
+      --colour-transparent: transparent;
+      --colour-card-glow: rgba(20, 63, 111, 0.82);
+      --colour-arc-one: rgba(215, 177, 90, 0.055);
+      --colour-arc-two: rgba(215, 177, 90, 0.035);
+      --colour-portrait-shadow: rgba(0, 0, 0, 0.24);
+      --colour-button-shadow: rgba(7, 26, 53, 0.16);
+
+      /* Real-world card geometry */
+      --card-width: 85.6mm;
+      --card-height: 54mm;
+      --card-ratio: 1.585185;
+      --card-radius: 3.2mm;
+      --card-padding: 4.1mm;
+      --card-column-gap: 3.2mm;
+      --card-left-column: 28mm;
+      --card-right-column: 46.2mm;
+      --card-border: 0.22mm;
+
+      /* Portrait */
+      --portrait-size: 16.5mm;
+      --portrait-radius: 50%;
+      --portrait-border: 0.45mm;
+      --portrait-initial-size: 6.2mm;
+
+      /* Typography */
+      --font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      --font-name: 3.55mm;
+      --font-role: 2.35mm;
+      --font-organisation: 2.05mm;
+      --font-label: 1.68mm;
+      --font-contact: 2.2mm;
+      --font-brand: 1.55mm;
+      --font-button: 0.95rem;
+      --line-height-tight: 1.05;
+      --line-height-normal: 1.25;
+      --letter-space-name: 0.01em;
+      --letter-space-label: 0.13em;
+      --letter-space-brand: 0.16em;
+
+      /* Internal spacing */
+      --space-1: 0.7mm;
+      --space-2: 1.15mm;
+      --space-3: 1.7mm;
+      --space-4: 2.2mm;
+      --space-5: 3mm;
+      --contact-padding-block: 0.55mm;
+      --contact-padding-inline: 1.15mm;
+      --contact-radius: 1.5mm;
+      --contact-gap: 0.8mm;
+      --label-gap: 0.35mm;
+
+      /* Social controls — 44 CSS pixels minimum on screen */
+      --social-size: 44px;
+      --social-icon-size: 17px;
+      --social-gap: 3px;
+      --social-radius: 8px;
+
+      /* Page and button */
+      --page-padding: 1rem;
+      --stage-gap: 1.25rem;
+      --button-height: 44px;
+      --button-padding-inline: 1.2rem;
+      --button-radius: 999px;
+      --button-border: 1px;
+      --focus-width: 3px;
+      --focus-offset: 2px;
+
+      /* Light and depth */
+      --page-shadow-x: 0;
+      --page-shadow-y: 14px;
+      --page-shadow-blur: 38px;
+      --card-shadow-x: 0;
+      --card-shadow-y: 4.2mm;
+      --card-shadow-blur: 7mm;
+      --sheen-width: 45%;
+      --sheen-blur: 0.45mm;
+      --edge-highlight-height: 0.3mm;
+
+      /* Motion */
+      --tilt-max: 3;
+      --tilt-perspective: 900px;
+      --motion-fast: 160ms;
+      --motion-settle: 360ms;
+      --motion-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+    }
+
+    /* ================================================================
+       PAGE SHELL
+       ================================================================ */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      min-height: 100svh;
+      padding: var(--page-padding);
+      overflow-x: hidden;
+      color: var(--colour-card);
+      background:
+        radial-gradient(circle at 50% 24%, var(--colour-white), var(--colour-transparent) 42%),
+        linear-gradient(145deg, var(--colour-page-top), var(--colour-page-bottom));
+      font-family: var(--font-family);
+    }
+
+    .card-page {
+      display: grid;
+      justify-items: center;
+      gap: var(--stage-gap);
+      width: 100%;
+    }
+
+    /* This responsive stage scales the real-size card down on narrow phones. */
+    .card-stage {
+      position: relative;
+      width: min(var(--card-width), calc(100vw - (var(--page-padding) * 2)));
+      aspect-ratio: var(--card-ratio);
+      filter: drop-shadow(
+        var(--page-shadow-x)
+        var(--page-shadow-y)
+        var(--page-shadow-blur)
+        var(--colour-shadow)
+      );
+    }
+
+    .card-scale {
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: var(--card-width);
+      height: var(--card-height);
+      transform: scale(var(--screen-scale, 1));
+      transform-origin: top left;
+    }
+
+    /* ================================================================
+       THE IDENTITY CARD
+       ================================================================ */
+    .identity-card {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      grid-template-columns: var(--card-left-column) var(--card-right-column);
+      column-gap: var(--card-column-gap);
+      width: var(--card-width);
+      height: var(--card-height);
+      padding: var(--card-padding);
+      overflow: hidden;
+      color: var(--colour-white);
+      background:
+        radial-gradient(circle at 84% 18%, var(--colour-card-glow), var(--colour-transparent) 31%),
+        linear-gradient(135deg, var(--colour-card-mid), var(--colour-card) 48%, var(--colour-card-deep));
+      border: var(--card-border) solid var(--colour-edge);
+      border-radius: var(--card-radius);
+      box-shadow:
+        var(--card-shadow-x)
+        var(--card-shadow-y)
+        var(--card-shadow-blur)
+        var(--colour-card-shadow),
+        inset 0 var(--edge-highlight-height) 0 var(--colour-edge);
+      transform: perspective(var(--tilt-perspective)) rotateX(0deg) rotateY(0deg);
+      transform-style: preserve-3d;
+      transition: transform var(--motion-settle) var(--motion-ease);
+      will-change: transform;
+    }
+
+    /* Fine gold arcs give the card a restrained academic seal motif. */
+    .identity-card::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      width: 38mm;
+      height: 38mm;
+      right: -18mm;
+      bottom: -22mm;
+      border: 0.45mm solid var(--colour-line);
+      border-radius: 50%;
+      box-shadow:
+        0 0 0 2.7mm var(--colour-arc-one),
+        0 0 0 5.4mm var(--colour-arc-two);
+    }
+
+    /* A faint sheen lets the surface read as a physical object. */
+    .identity-card::after {
+      content: "";
+      position: absolute;
+      z-index: 4;
+      top: -12%;
+      left: -25%;
+      width: var(--sheen-width);
+      height: 135%;
+      pointer-events: none;
+      background: linear-gradient(105deg, var(--colour-transparent), var(--colour-sheen), var(--colour-transparent));
+      filter: blur(var(--sheen-blur));
+      transform: skewX(-14deg);
+    }
+
+    /* ================================================================
+       LEFT SIDE — PORTRAIT AND IDENTITY
+       ================================================================ */
+    .identity-column {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .portrait-frame {
+      position: relative;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: var(--portrait-size);
+      height: var(--portrait-size);
+      overflow: hidden;
+      color: var(--colour-card-deep);
+      background:
+        linear-gradient(145deg, var(--colour-gold-soft), var(--colour-gold));
+      border: var(--portrait-border) solid var(--colour-gold-soft);
+      border-radius: var(--portrait-radius);
+      box-shadow: 0 var(--space-1) var(--space-3) var(--colour-portrait-shadow);
+    }
+
+    .portrait-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .portrait-initials {
+      font-size: var(--portrait-initial-size);
+      font-weight: 800;
+      line-height: var(--line-height-tight);
+      letter-spacing: var(--letter-space-name);
+    }
+
+    .identity-copy {
+      margin-top: var(--space-3);
+      min-width: 0;
+    }
+
+    .full-name {
+      margin: 0;
+      max-width: 100%;
+      color: var(--colour-white);
+      font-size: var(--font-name);
+      font-weight: 760;
+      line-height: var(--line-height-tight);
+      letter-spacing: var(--letter-space-name);
+      text-wrap: balance;
+    }
+
+    .role {
+      margin: var(--space-2) 0 0;
+      color: var(--colour-gold-soft);
+      font-size: var(--font-role);
+      font-weight: 650;
+      line-height: var(--line-height-normal);
+      text-transform: capitalize;
+    }
+
+    .organisation {
+      margin: var(--space-1) 0 0;
+      color: var(--colour-text-soft);
+      font-size: var(--font-organisation);
+      font-weight: 480;
+      line-height: var(--line-height-normal);
+    }
+
+    /* ================================================================
+       RIGHT SIDE — CONTACT DETAILS AND SOCIAL ICONS
+       ================================================================ */
+    .contact-column {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      min-width: 0;
+      height: 100%;
+      flex-direction: column;
+    }
+
+    .brand-mark {
+      margin: 0 0 var(--space-3);
+      color: var(--colour-gold-soft);
+      font-size: var(--font-brand);
+      font-weight: 750;
+      letter-spacing: var(--letter-space-brand);
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .contact-list {
+      display: grid;
+      gap: var(--contact-gap);
+      margin: 0;
+    }
+
+    .contact-item {
+      display: grid;
+      gap: var(--label-gap);
+      min-width: 0;
+      padding: var(--contact-padding-block) var(--contact-padding-inline);
+      color: inherit;
+      background: transparent;
+      border-radius: var(--contact-radius);
+      text-decoration: none;
+      transition:
+        background-color var(--motion-fast) var(--motion-ease),
+        color var(--motion-fast) var(--motion-ease);
+    }
+
+    a.contact-item {
+      min-height: var(--social-size);
+    }
+
+    a.contact-item:hover {
+      background: var(--colour-link-hover);
+    }
+
+    .contact-label {
+      color: var(--colour-label);
+      font-size: var(--font-label);
+      font-weight: 720;
+      letter-spacing: var(--letter-space-label);
+      line-height: var(--line-height-tight);
+      text-transform: uppercase;
+    }
+
+    .contact-value {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      color: var(--colour-white);
+      font-size: var(--font-contact);
+      font-weight: 620;
+      line-height: var(--line-height-normal);
+    }
+
+    .social-row {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--social-gap);
+      width: max-content;
+    }
+
+    .social-control {
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 var(--social-size);
+      width: var(--social-size);
+      height: var(--social-size);
+      color: var(--colour-disabled);
+      background: var(--colour-disabled-bg);
+      border-radius: var(--social-radius);
+    }
+
+    .social-control svg {
+      width: var(--social-icon-size);
+      height: var(--social-icon-size);
+      fill: currentColor;
+    }
+
+    .social-control[aria-disabled="true"] {
+      cursor: not-allowed;
+      opacity: 0.72;
+    }
+
+    /* ================================================================
+       INTERACTION AND ACCESSIBILITY
+       ================================================================ */
+    a:focus-visible,
+    button:focus-visible {
+      outline: var(--focus-width) solid var(--colour-focus);
+      outline-offset: var(--focus-offset);
+    }
+
+    .print-button {
+      min-height: var(--button-height);
+      padding: 0 var(--button-padding-inline);
+      color: var(--colour-button-text);
+      background: var(--colour-gold);
+      border: var(--button-border) solid var(--colour-gold-muted);
+      border-radius: var(--button-radius);
+      box-shadow: 0 var(--space-2) var(--space-4) var(--colour-button-shadow);
+      font: 700 var(--font-button) / var(--line-height-normal) var(--font-family);
+      cursor: pointer;
+      transition:
+        transform var(--motion-fast) var(--motion-ease),
+        background-color var(--motion-fast) var(--motion-ease);
+    }
+
+    .print-button:hover {
+      background: var(--colour-gold-soft);
+      transform: translateY(-1px);
+    }
+
+    .print-button:active {
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+
+      .identity-card {
+        transform: none !important;
+      }
+    }
+
+    /* ================================================================
+       TRUE-SIZE CARD PRINTING
+       ================================================================ */
+    @page {
+      size: 85.6mm 54mm;
+      margin: 0;
+    }
+
+    @media print {
+      html,
+      body {
+        width: var(--card-width);
+        height: var(--card-height);
+        min-height: 0;
+        padding: 0;
+        overflow: hidden;
+        background: var(--colour-transparent);
+      }
+
+      body {
+        display: block;
+      }
+
+      .card-page,
+      .card-stage,
+      .card-scale {
+        display: block;
+        width: var(--card-width);
+        height: var(--card-height);
+        filter: none;
+        transform: none !important;
+      }
+
+      .identity-card {
+        box-shadow: none;
+        transform: none !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+
+      .print-button {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ================================================================
+       CARD CONTENT — edit personal details in this section
+       ================================================================ -->
+  <main class="card-page" aria-label="Houda Mohamad identity card">
+    <div class="card-stage" id="cardStage">
+      <div class="card-scale" id="cardScale">
+        <article class="identity-card" id="identityCard" aria-labelledby="cardName">
+          <!-- Left side: portrait or initials, name, role and organisation -->
+          <section class="identity-column" aria-label="Identity">
+            <div class="portrait-frame">
+              <!-- Direct photo URL; initials remain visible if the image cannot load. -->
+              <img
+                id="profilePhoto"
+                class="portrait-image"
+                src=""
+                data-photo-url="https://raw.githubusercontent.com/houdaarfi86-arch/Important-icons/main/Houda-Karboul.jpg"
+                alt="Portrait of Houda Mohamad"
+                hidden
+              >
+              <span class="portrait-initials" id="portraitInitials" aria-label="Initials HM">HM</span>
+            </div>
+
+            <div class="identity-copy">
+              <h1 class="full-name" id="cardName">Houda Mohamad</h1>
+              <p class="role">Secondary English Teacher</p>
+              <p class="organisation">Edison International Academy</p>
+            </div>
+          </section>
+
+          <!-- Right side: labelled contact details and social availability -->
+          <section class="contact-column" aria-label="Contact details">
+            <p class="brand-mark">English Education</p>
+
+            <div class="contact-list">
+              <a
+                class="contact-item"
+                href="https://wa.me/97477080106"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open WhatsApp chat with Houda Mohamad"
+              >
+                <span class="contact-label">Phone · WhatsApp</span>
+                <span class="contact-value">+974 7708 0106</span>
+              </a>
+
+              <a
+                class="contact-item"
+                href="mailto:houdaarfi86@gmail.com"
+                aria-label="Email Houda Mohamad"
+              >
+                <span class="contact-label">Email</span>
+                <span class="contact-value">houdaarfi86@gmail.com</span>
+              </a>
+
+              <div class="contact-item" aria-label="Location: Doha, Qatar">
+                <span class="contact-label">City</span>
+                <span class="contact-value">Doha, Qatar</span>
+              </div>
+            </div>
+
+            <!-- All social accounts are greyed out because no complete URLs were supplied. -->
+            <div class="social-row" aria-label="Social accounts not provided">
+              <span class="social-control" aria-label="LinkedIn not provided" aria-disabled="true" title="LinkedIn not provided">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5.25 3.5A2.25 2.25 0 1 1 .75 3.5a2.25 2.25 0 0 1 4.5 0ZM1.13 8h3.74v12H1.13V8Zm5.98 0h3.59v1.64h.05c.5-.95 1.72-1.95 3.54-1.95 3.79 0 4.49 2.5 4.49 5.74V20h-3.74v-5.82c0-1.39-.03-3.18-1.94-3.18-1.94 0-2.24 1.52-2.24 3.08V20H7.11V8Z"/>
+                </svg>
+              </span>
+
+              <span class="social-control" aria-label="Instagram not provided" aria-disabled="true" title="Instagram not provided">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7.2 2h9.6A5.2 5.2 0 0 1 22 7.2v9.6a5.2 5.2 0 0 1-5.2 5.2H7.2A5.2 5.2 0 0 1 2 16.8V7.2A5.2 5.2 0 0 1 7.2 2Zm-.18 2A3.02 3.02 0 0 0 4 7.02v9.96A3.02 3.02 0 0 0 7.02 20h9.96A3.02 3.02 0 0 0 20 16.98V7.02A3.02 3.02 0 0 0 16.98 4H7.02ZM17.25 5.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/>
+                </svg>
+              </span>
+
+              <span class="social-control" aria-label="Facebook not provided" aria-disabled="true" title="Facebook not provided">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M13.5 22v-9h3l.45-3.5H13.5V7.27c0-1.01.28-1.7 1.73-1.7H17V2.44c-.31-.04-1.37-.14-2.61-.14-2.59 0-4.36 1.58-4.36 4.48V9.5H7.1V13h2.93v9h3.47Z"/>
+                </svg>
+              </span>
+
+              <span class="social-control" aria-label="TikTok not provided" aria-disabled="true" title="TikTok not provided">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M15.7 2c.36 2.04 1.56 3.26 3.64 3.39v3.28a8.56 8.56 0 0 1-3.61-.84v6.69A6.48 6.48 0 1 1 10.15 8.1v3.36a3.2 3.2 0 1 0 2.27 3.06V2h3.28Z"/>
+                </svg>
+              </span>
+            </div>
+          </section>
+        </article>
+      </div>
+    </div>
+
+    <!-- This button is hidden automatically when printing. -->
+    <button class="print-button" id="printCard" type="button">Print card at true size</button>
+  </main>
+
+  <script>
+    /* ================================================================
+       OPTIONAL PHOTO LOADING WITH INITIALS FALLBACK
+       ================================================================ */
+    const profilePhoto = document.getElementById("profilePhoto");
+    const portraitInitials = document.getElementById("portraitInitials");
+    const photoUrl = profilePhoto.dataset.photoUrl.trim();
+
+    function showInitials() {
+      profilePhoto.hidden = true;
+      portraitInitials.hidden = false;
+    }
+
+    if (photoUrl) {
+      profilePhoto.addEventListener("load", () => {
+        profilePhoto.hidden = false;
+        portraitInitials.hidden = true;
+      });
+      profilePhoto.addEventListener("error", showInitials);
+      profilePhoto.src = photoUrl;
+    } else {
+      showInitials();
+    }
+
+    /* ================================================================
+       RESPONSIVE SCREEN SCALING — print size always remains exact
+       ================================================================ */
+    const cardStage = document.getElementById("cardStage");
+    const cardScale = document.getElementById("cardScale");
+
+    function updateCardScale() {
+      const naturalWidth = cardScale.getBoundingClientRect().width / Number.parseFloat(
+        getComputedStyle(cardScale).getPropertyValue("--screen-scale") || "1"
+      );
+      const availableWidth = cardStage.getBoundingClientRect().width;
+      const scale = Math.min(1, availableWidth / naturalWidth);
+      cardScale.style.setProperty("--screen-scale", scale.toFixed(4));
+    }
+
+    updateCardScale();
+    window.addEventListener("resize", updateCardScale, { passive: true });
+
+    /* ================================================================
+       SUBTLE POINTER TILT — disabled when reduced motion is requested
+       ================================================================ */
+    const identityCard = document.getElementById("identityCard");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const pointerSupportsHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const maxTilt = Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue("--tilt-max")
+    );
+
+    function resetTilt() {
+      identityCard.style.transform = "perspective(var(--tilt-perspective)) rotateX(0deg) rotateY(0deg)";
+    }
+
+    function handlePointerMove(event) {
+      if (reduceMotion.matches || !pointerSupportsHover.matches) return;
+
+      const bounds = identityCard.getBoundingClientRect();
+      const horizontal = (event.clientX - bounds.left) / bounds.width - 0.5;
+      const vertical = (event.clientY - bounds.top) / bounds.height - 0.5;
+      const rotateY = horizontal * maxTilt * 2;
+      const rotateX = vertical * maxTilt * -2;
+
+      identityCard.style.transitionDuration = "var(--motion-fast)";
+      identityCard.style.transform =
+        `perspective(var(--tilt-perspective)) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+    }
+
+    function handlePointerLeave() {
+      identityCard.style.transitionDuration = "var(--motion-settle)";
+      resetTilt();
+    }
+
+    identityCard.addEventListener("pointermove", handlePointerMove);
+    identityCard.addEventListener("pointerleave", handlePointerLeave);
+    reduceMotion.addEventListener("change", resetTilt);
+
+    /* ================================================================
+       PRINT ONLY THE CARD AT 85.6 × 54 MILLIMETRES
+       ================================================================ */
+    document.getElementById("printCard").addEventListener("click", () => {
+      resetTilt();
+      window.print();
+    });
+  </script>
+</body>
+</html>
